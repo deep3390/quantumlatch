@@ -6,11 +6,15 @@ Someone can record your site's encrypted traffic today and decrypt it once quant
 
 ## Give it to your agent
 
-> Clone this repo, read SKILL.md, and turn on post-quantum encryption for example.com.
+> Clone https://github.com/deep3390/quantumlatch, read SKILL.md, and turn on post-quantum encryption for example.com.
 
 ## Or run it yourself
 
 One Python file, no dependencies.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/deep3390/quantumlatch/main/quantumlatch.py
+```
 
 ```bash
 python3 quantumlatch.py check example.com
@@ -44,7 +48,7 @@ A reload also activates any other edits you had saved but not loaded yet, so fin
 | | Check | Diagnose | Change |
 |---|---|---|---|
 | Any public site | Yes | | |
-| nginx with OpenSSL 3.5+ | Yes | Yes | Yes. An earlier revision passed on real nginx 1.31.11 with OpenSSL 4.1.1 on macOS. **The current one has only run against a simulated nginx, and nothing has run on Linux yet.** |
+| nginx with OpenSSL 3.5+ | Yes | Yes | Yes. The full on/off cycle is tested on Debian 13, Ubuntu 26.04 and Alpine 3.22. |
 | nginx with older OpenSSL | Yes | Yes | Not possible by config. It explains your upgrade options. |
 | Apache, HAProxy, Caddy | Yes | Points at the line to change, or says the version is too old | No |
 | Cloudflare, CloudFront, load balancers | Yes | Tells you whose setting it is | No |
@@ -84,7 +88,7 @@ When several nginx sites share a port, the default site's list decides for all o
 
 The suite runs the full on/off cycle against a real nginx, if you have one. It covers live traffic during the change, a config nginx rejects, a change that locks out older clients, and being killed halfway.
 
-The GitHub workflow is set up to run the same suite on Debian 13, Ubuntu 26.04 and Alpine 3.22, and to check that Ubuntu 24.04 and Debian 12, whose OpenSSL is too old, are left alone. It has not run yet.
+GitHub runs the suite on every push, on Debian 13, Ubuntu 26.04 and Alpine 3.22. It also checks that Ubuntu 24.04 and Debian 12, whose OpenSSL is too old, are left alone. These runs use temporary configs in containers, so try `on` on a staging server before your main one.
 
 ```bash
 ./tests/run_all.sh

@@ -20,13 +20,13 @@ class RealNginx(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def start(self, *sites, http="", main=""):
+    def start(self, *sites, http="", main="", top=""):
         """Lay the files out the Debian way: sites-available, linked from sites-enabled."""
         for d in ("available", "enabled"):
             os.makedirs("%s/%s" % (self.dir, d))
         self.conf, self.sites = self.dir + "/nginx.conf", []
         with open(self.conf, "w") as f:
-            f.write("pid {0}/pid;\nerror_log {0}/error.log;\nevents {{}}\nhttp {{\n  access_log off;\n  ssl_certificate {0}/c.pem;\n"
+            f.write(top + "pid {0}/pid;\nerror_log {0}/error.log;\nevents {{}}\nhttp {{\n  access_log off;\n  ssl_certificate {0}/c.pem;\n"
                     "  ssl_certificate_key {0}/k.pem;\n  {1}\n  include {0}/enabled/*;\n}}\n{2}\n".format(self.dir, http, main.replace("DIR", self.dir)))
         for i, text in enumerate(sites):
             path = "%s/available/s%d" % (self.dir, i)
@@ -104,10 +104,14 @@ class RealNginx(unittest.TestCase):
         self.off()
 
     def test_stream_block(self):
+        top, folder = "", re.search(r"--modules-path=(\S+)", INFO)
         if not re.search(r"--with-stream(\s|$)", INFO):  # "=dynamic" means a separate module
-            self.skipTest("stream is not built in")
+            module = (folder.group(1) if folder else "") + "/ngx_stream_module.so"
+            if not os.path.exists(module):
+                self.skipTest("this nginx has no stream module")
+            top = "load_module %s;\n" % module
         self.start(self.server(self.a, "one.test", PINNED), main="stream {\n server {\n  listen 127.0.0.1:%d ssl;\n  ssl_certificate DIR/c.pem;\n"
-                   "  ssl_certificate_key DIR/k.pem;\n  ssl_ecdh_curve prime256v1;\n  return hi;\n }\n}" % self.b)
+                   "  ssl_certificate_key DIR/k.pem;\n  ssl_ecdh_curve prime256v1;\n  return hi;\n }\n}" % self.b, top=top)
         self.on()
         self.assertEqual([self.verdict(self.a, "one.test"), self.verdict(self.b, None)], ["on", "on"])
         self.off()

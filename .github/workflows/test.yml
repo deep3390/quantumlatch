@@ -17,9 +17,9 @@ jobs:
       matrix:
         include:
           # OpenSSL 3.5+: the full on/off cycle must run against the real nginx
-          - {image: "debian:13", suite: test_real_nginx.py, install: "apt-get update && apt-get install -y nginx openssl python3 ca-certificates"}
-          - {image: "ubuntu:26.04", suite: test_real_nginx.py, install: "apt-get update && apt-get install -y nginx openssl python3 ca-certificates"}
-          - {image: "alpine:3.22", suite: test_real_nginx.py, install: "apk add nginx openssl python3"}
+          - {image: "debian:13", suite: test_real_nginx.py, install: "apt-get update && apt-get install -y nginx libnginx-mod-stream openssl python3 ca-certificates"}
+          - {image: "ubuntu:26.04", suite: test_real_nginx.py, install: "apt-get update && apt-get install -y nginx libnginx-mod-stream openssl python3 ca-certificates"}
+          - {image: "alpine:3.22", suite: test_real_nginx.py, install: "apk add nginx nginx-mod-stream openssl python3"}
           # OpenSSL 3.0: quantumlatch must explain, and change nothing
           - {image: "ubuntu:24.04", suite: test_old_nginx.py, install: "apt-get update && apt-get install -y nginx openssl python3 ca-certificates"}
           - {image: "debian:12", suite: test_old_nginx.py, install: "apt-get update && apt-get install -y nginx openssl python3 ca-certificates"}
@@ -32,8 +32,8 @@ jobs:
         run: nginx -V 2>&1 | head -4; openssl version; python3 --version
       - name: All tests
         run: ./tests/run_all.sh
-      - name: The real nginx suite must not have been skipped
+      - name: The real nginx suite must run in full, nothing skipped
         run: |
           python3 tests/${{ matrix.suite }} -v > /tmp/out 2>&1 || { cat /tmp/out; exit 1; }
           cat /tmp/out
-          if grep -q "skipped 'no nginx" /tmp/out; then exit 1; fi
+          if grep -q " skipped " /tmp/out; then exit 1; fi

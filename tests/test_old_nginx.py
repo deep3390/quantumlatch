@@ -22,7 +22,9 @@ class OldNginx(unittest.TestCase):
         subprocess.run([NGINX, "-c", conf], check=True)
         self.addCleanup(subprocess.run, [NGINX, "-c", conf, "-s", "stop"])
         wait_port(port)
-        self.assertEqual(quantumlatch.verdict_of(quantumlatch.probe(("127.0.0.1", port), "one.test", 3))[0], "off")
+        # nginx only turns TLS 1.3 on by itself since 1.23.4
+        want = "off" if quantumlatch._version(INFO) >= (1, 23, 4) else "no_tls13"
+        self.assertEqual(quantumlatch.verdict_of(quantumlatch.probe(("127.0.0.1", port), "one.test", 3))[0], want)
         for args in (["doctor"], ["on", "--yes"]):
             r = subprocess.run([sys.executable, ROOT + "/quantumlatch.py", *args, "--conf", conf, "--json"],
                                env=dict(os.environ, QUANTUMLATCH_STATE=d + "/state"), stdout=subprocess.PIPE)

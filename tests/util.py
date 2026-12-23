@@ -1,4 +1,4 @@
-import os, shutil, socket, subprocess, sys, tempfile, time
+import itertools, os, shutil, socket, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -17,10 +17,21 @@ def modern_openssl():
 OPENSSL = modern_openssl()
 
 
+# Each test process has 100 ports to itself, below the range systems hand out on their own.
+# Asking for "any free port" let two tests get the same one and talk to each other's server.
+_base = 20000 + 100 * int(os.environ.get("TEST_SLOT", 60 + os.getpid() % 60))
+_ports = itertools.cycle(range(_base, _base + 100))
+
+
 def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    for port in itertools.islice(_ports, 100):
+        with socket.socket() as s:
+            try:
+                s.bind(("0.0.0.0", port))
+                return port
+            except OSError:
+                pass
+    raise RuntimeError("no free port from %d up" % _base)
 
 
 def make_cert(folder):

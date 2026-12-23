@@ -13,7 +13,7 @@ Someone can record your site's encrypted traffic today and decrypt it once quant
 One Python file, no dependencies.
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/deep3390/quantumlatch/main/quantumlatch.py
+curl -fsSLO https://github.com/deep3390/quantumlatch/releases/latest/download/quantumlatch.py
 ```
 
 ```bash
@@ -88,7 +88,7 @@ When several nginx sites share a port, the default site's list decides for all o
 
 The suite runs the full on/off cycle against a real nginx, if you have one. It covers live traffic during the change, a config nginx rejects, a change that locks out older clients, and being killed halfway.
 
-GitHub runs the suite on every push, on Debian 13, Ubuntu 26.04 and Alpine 3.22. It also checks that Ubuntu 24.04 and Debian 12, whose OpenSSL is too old, are left alone. These runs use temporary configs in containers, so try `on` on a staging server before your main one.
+GitHub runs the suite on every push, on Debian 13, Ubuntu 26.04 and Alpine 3.22. It also checks that Ubuntu 24.04 and Debian 12, whose OpenSSL is too old, are left alone. On full Ubuntu 26.04 and 24.04 machines it installs nginx the normal way and runs everything with sudo against `/etc/nginx`. None of those is your site, so try `on` on a staging server before your main one.
 
 ```bash
 ./tests/run_all.sh

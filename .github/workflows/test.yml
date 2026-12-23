@@ -37,3 +37,17 @@ jobs:
           python3 tests/${{ matrix.suite }} -v > /tmp/out 2>&1 || { cat /tmp/out; exit 1; }
           cat /tmp/out
           if grep -q " skipped " /tmp/out; then exit 1; fi
+
+  real-install:
+    name: ${{ matrix.machine }} with sudo and systemd
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-26.04, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: ./tests/real_install.sh
+        env:
+          QUANTUMLATCH_THROWAWAY_MACHINE: "yes"

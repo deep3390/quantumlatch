@@ -18,6 +18,15 @@ cause() { { ql doctor --json || true; } | python3 -c 'import json,sys; print(nex
 state() { sudo find /etc/nginx \( -type f -exec sha256sum {} + \) -o -type l -print | sort | sha256sum; sudo find /etc/nginx -printf '%p %U %G %m\n' | sort | sha256sum; }
 page() { curl -sk --max-time 5 --resolve shop.test:443:127.0.0.1 https://shop.test/; }
 
+restart_nginx() {
+  sudo systemctl restart nginx && return
+  echo "FAIL  nginx did not start. Its own account of why:"
+  sudo nginx -t || true
+  sudo journalctl -u nginx --no-pager -n 25 || true
+  sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
+  exit 1
+}
+
 step "Install nginx and put a site on it"
 sudo apt-get update -q >/dev/null
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q nginx openssl curl >/dev/null
@@ -42,7 +51,7 @@ CONF
 sudo chown root:adm /etc/nginx/snippets/ssl-params.conf
 sudo chmod 640 /etc/nginx/snippets/ssl-params.conf
 sudo ln -s ../sites-available/shop /etc/nginx/sites-enabled/shop
-sudo systemctl restart nginx
+restart_nginx
 nginx -V 2>&1 | head -2
 before=$(state)
 
@@ -71,7 +80,7 @@ expect "nginx service" "$(systemctl is-active nginx)" active
 expect "owner and mode kept" "$(sudo stat -c '%U:%G %a' /etc/nginx/snippets/ssl-params.conf)" "root:adm 640"
 expect "backup is private to root" "$(sudo sh -c 'stat -c "%U %a" /var/lib/quantumlatch/2*')" "root 700"
 expect "doctor" "$(cause)" none
-sudo systemctl restart nginx
+restart_nginx
 expect "still on after a service restart" "$(verdict)" on
 
 step "Turn it off"
